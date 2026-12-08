@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="查詢 2016–2025 年全球跨國學生流向，依國家、年份及學位類別比較留學排名與趨勢。" data-en-content="Explore global student mobility from 2016 to 2025 by country, year, and student type." />
+  <title data-en="Global Student Mobility Explorer | I-Shou University">全球跨國學生移動與留學流向查詢系統 | 義守大學國際處製</title>
+  <link rel="stylesheet" href="css/styles.css?v=20261208m" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <!-- Row 1: Icon + large standalone title (left) / ISU logo + credit (far right) -->
+      <div class="header-row-title">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="34" height="34" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="22" cy="26" r="14" stroke="#ffffff" stroke-width="2" opacity="0.95"/>
+              <ellipse cx="22" cy="26" rx="6" ry="14" stroke="#ffffff" stroke-width="1.4" opacity="0.7"/>
+              <path d="M8 26h28M11 18h22M11 34h22" stroke="#ffffff" stroke-width="1.2" opacity="0.55"/>
+              <path d="M10 14C16 3 32 2 41 10" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M36.5 5.5L41.5 10.2L34.8 11.6" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="10" cy="14" r="2.6" fill="#ffd166"/>
+              <circle cx="33" cy="30" r="2.4" fill="#ffffff"/>
+              <circle cx="16" cy="32" r="1.9" fill="#ffffff" opacity="0.85"/>
+            </svg>
+          </div>
+          <h1 data-en="Global Student Mobility Explorer">全球跨國學生移動與留學流向查詢系統</h1>
+        </div>
+        <div class="isu-brand-right">
+          <div class="isu-logo-wrap">
+            <img src="assets/isu_logo.png" alt="義守大學 I-Shou University" data-en-alt="I-Shou University" class="isu-logo" />
+          </div>
+          <div class="oica-credit-under" data-en="吳岱栖 · Office of International Affairs, I-Shou University">吳岱栖 義守大學國際處製</div>
+        </div>
+      </div>
+
+      <!-- Row 2: Subtitle + disclaimer (left) / Action buttons (right) -->
+      <div class="header-row-sub">
+        <div class="brand-subtitle">
+          <p data-en="UNESCO UIS · IIE Open Doors · Taiwan Ministry of Education · Japan Student Services Organization (2016–2025)">整合 UNESCO UIS・美國 IIE Open Doors・台灣教育部統計處／國際司・日本 JASSO（2016–2025）</p>
+          <p class="header-disclaimer" data-en="⚠️ Some figures are estimates based on multiple sources and may vary from official counts.">⚠️ 警語：部分資料為整合多方資料庫後之估計值，非完全準確。</p>
+        </div>
+        <div class="header-actions">
+          <select id="languageSelect" class="select-mini language-select" aria-label="介面語言" data-en-aria-label="Interface language">
+            <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+            <option value="en" lang="en">English</option>
+          </select>
+          <button class="btn" id="btnExportCsv" type="button" title="匯出目前所選國家的歷年完整明細 CSV" data-en-title="Export all years for the selected country as CSV">
+            <span aria-hidden="true">📤</span> <span data-en="Export query CSV">匯出當前查詢 CSV</span>
+          </button>
+          <button class="btn" id="btnThemeToggle" type="button" title="切換深色／淺色主題" data-en-title="Switch between light and dark themes">
+            <span id="themeIcon">🌙</span> <span id="themeLabel">深色模式</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main-container">
+    <!-- Filter & Query Control Bar -->
+    <section class="control-bar">
+      <div class="control-grid">
+        <!-- 1. Direction -->
+        <div class="control-group">
+          <div class="control-label">
+            <span data-en="1. Student flow direction">1. 查詢流向視角</span>
+          </div>
+          <div class="segmented" id="directionToggle">
+            <button type="button" data-dir="outbound" class="active" data-en="🛫 Outbound destinations">🛫 出國留學去向</button>
+            <button type="button" data-dir="inbound" data-en="🛬 Inbound origins">🛬 來境學生來源</button>
+          </div>
+        </div>
+
+        <!-- 2. Country Picker -->
+        <div class="control-group">
+          <div class="control-label">
+            <span id="countryPickerLabel">2. 選擇學生來源國家／地區</span>
+            <span id="totalCountriesHint" style="font-weight:400;">共 223 國可查</span>
+          </div>
+          <div class="country-picker" id="countryPicker">
+            <div class="country-input-wrap">
+              <span>🔍</span>
+              <input
+                type="text"
+                id="countrySearchInput"
+                class="country-input"
+                placeholder="輸入中文、英文或代碼（如：臺灣、越南、JPN）..."
+                data-en-placeholder="Search in Chinese, English, or by code (e.g. Japan, JPN)…"
+                aria-label="搜尋國家或地區"
+                data-en-aria-label="Search countries or territories"
+                autocomplete="off"
+              />
+              <span class="country-badge" id="selectedCountryBadge">TWN・亞洲</span>
+            </div>
+            <div class="country-dropdown" id="countryDropdown"></div>
+          </div>
+        </div>
+
+        <!-- 3. Student Type -->
+        <div class="control-group">
+          <div class="control-label">
+            <span data-en="3. Student type">3. 學生身分類別</span>
+          </div>
+          <div class="segmented" id="studentTypeToggle">
+            <button type="button" data-type="all" class="active" data-en="All">全部</button>
+            <button type="button" data-type="degree" data-en="🎓 Degree">🎓 學位生</button>
+            <button type="button" data-type="nonDegree" data-en="🌏 Non-degree">🌏 非學位生</button>
+          </div>
+        </div>
+
+        <!-- 4. Year Slider & Timeline Play -->
+        <div class="control-group">
+          <div class="control-label">
+            <span id="yearControlLabel" data-en="4. Year (▶ Play timeline)">4. 查詢年度（▶ 歷年播放）</span>
+            <span id="yearNoteLabel">2016–2025</span>
+          </div>
+          <div class="year-control">
+            <button type="button" class="year-play-btn" id="btnPlayTimeline" title="自動播放歷年變化" aria-label="播放歷年變化">▶</button>
+            <input type="range" id="yearSlider" class="year-slider" min="2016" max="2025" step="1" value="2024" aria-labelledby="yearControlLabel" />
+            <span class="year-display" id="yearDisplay">2024</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Country Chips & Custom Data Status -->
+      <div class="quick-row">
+        <div class="quick-chips" id="quickCountryChips">
+          <span class="quick-label">熱門快速查詢：</span>
+          <!-- Populated dynamically -->
+        </div>
+        <div id="customDataStatus" style="display:none;">
+          <span class="custom-data-pill">
+            <span id="customDataText">已載入自訂資料</span>
+            <button type="button" class="btn btn-sm" id="btnResetCustomData" style="padding:1px 7px;font-size:0.72rem;" data-en="Restore defaults">還原預設</button>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Summary Row -->
+    <section class="kpi-grid">
+      <div class="kpi-card" style="--kpi-color: var(--accent-total);">
+        <div class="kpi-label">
+          <span id="kpiTotalTitle">當年度出國留學總人數</span>
+          <span id="kpiYearTag" class="region-tag">2024</span>
+        </div>
+        <div class="kpi-value" id="kpiTotalVal">0</div>
+        <div class="kpi-sub" id="kpiTotalSub">--</div>
+      </div>
+
+      <div class="kpi-card" style="--kpi-color: var(--accent-degree);">
+        <div class="kpi-label">
+          <span data-en="🎓 Degree students (undergraduate and graduate)">🎓 學位生人數（正式學士／碩博）</span>
+          <span id="kpiDegPct" class="region-tag">0%</span>
+        </div>
+        <div class="kpi-value" id="kpiDegVal" style="color: var(--accent-degree);">0</div>
+        <div class="kpi-sub" id="kpiDegSub" data-en="International students enrolled in degree programs">正式修讀學位之跨國移動學生</div>
+      </div>
+
+      <div class="kpi-card" style="--kpi-color: var(--accent-nondegree);">
+        <div class="kpi-label">
+          <span data-en="🌏 Non-degree students (exchange, language study, short courses, OPT)">🌏 非學位生人數（交換／語言／研習／OPT）</span>
+          <span id="kpiNonDegPct" class="region-tag">0%</span>
+        </div>
+        <div class="kpi-value" id="kpiNonDegVal" style="color: var(--accent-nondegree);">0</div>
+        <div class="kpi-sub" id="kpiNonDegSub">交換生、語言／華語中心、短期選讀與實習</div>
+      </div>
+
+      <div class="kpi-card" style="--kpi-color: var(--accent-positive);">
+        <div class="kpi-label">
+          <span id="kpiTopTitle">🏆 首要留學目的國</span>
+          <span id="kpiPartnerCount" class="region-tag">0 國</span>
+        </div>
+        <div class="kpi-value" id="kpiTopVal" style="font-size: 1.4rem;">--</div>
+        <div class="kpi-sub" id="kpiTopSub">--</div>
+      </div>
+    </section>
+
+    <!-- Map + Destination Ranking Split -->
+    <section class="visual-grid">
+      <!-- World Flow Map -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <h2 id="mapCardTitle">🌍 互動式世界學生流向地圖</h2>
+            <p id="mapCardSub" data-en="Use + and − to zoom, drag to pan, or select a country to explore bilateral trends.">可使用地圖右上角「＋／－」按鈕縮放、滑鼠拖曳平移；點擊國家可鎖定檢視「雙邊歷年趨勢」</p>
+          </div>
+          <div class="card-tools">
+            <select id="arcLimitSelect" class="select-mini" aria-label="地圖流向弧線顯示數量" data-en-aria-label="Number of routes shown on the map">
+              <option value="10" data-en="Top 10 routes">前 10 大流向線</option>
+              <option value="20" selected data-en="Top 20 routes">前 20 大流向線</option>
+              <option value="30" data-en="Top 30 routes">前 30 大流向線</option>
+              <option value="999" data-en="All routes">顯示全部流向線</option>
+            </select>
+            <button type="button" class="btn btn-sm active" data-zoom="world" data-en="World">全球</button>
+            <button type="button" class="btn btn-sm" data-zoom="asia" data-en="Asia-Pacific">亞太</button>
+            <button type="button" class="btn btn-sm" data-zoom="europe" data-en="Europe">歐洲</button>
+            <button type="button" class="btn btn-sm" data-zoom="americas" data-en="Americas">美洲</button>
+          </div>
+        </div>
+        <div class="map-stage">
+          <div class="bilateral-banner" id="bilateralBanner">
+            <span id="bilateralBannerText">已鎖定雙邊焦點</span>
+            <button type="button" id="btnSwitchToPartner" title="改以該國作為主查詢國" data-en-title="Make this the selected country">切換查詢該國</button>
+            <button type="button" id="btnClearPartner" data-en="✕ Clear selection">✕ 取消鎖定</button>
+          </div>
+          <div class="map-zoom-controls">
+            <button type="button" class="map-zoom-btn" id="btnMapZoomIn" aria-label="放大地圖" data-en-aria-label="Zoom in">＋</button>
+            <button type="button" class="map-zoom-btn" id="btnMapZoomOut" aria-label="縮小地圖" data-en-aria-label="Zoom out">－</button>
+            <button type="button" class="map-zoom-btn" id="btnMapZoomReset" aria-label="重設地圖視角" data-en-aria-label="Reset map view" style="font-size:0.95rem;">⟲</button>
+          </div>
+          <div id="worldMapChart"></div>
+          <div class="map-overlay-legend">
+            <div class="legend-items">
+              <span><i class="legend-dot" style="background:#f43f5e;"></i><span data-en="Selected country">主查詢國</span></span>
+              <span><i class="legend-dot" style="background:#0066ff;"></i><span data-en="Mostly degree students">學位生為主</span></span>
+              <span><i class="legend-dot" style="background:#ff8a00;"></i><span data-en="Includes non-degree students (exchange, language, OPT)">含非學位生（交換／語言／OPT）</span></span>
+            </div>
+            <div data-en="Line width and dot size represent student counts. Select a country to see bilateral trends.">提示：弧線粗細與節點大小代表學生規模；點擊任一國家可查看雙邊歷年結構</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Partner Country Ranking List -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <h2 id="rankCardTitle">📊 留學目的國排行與明細</h2>
+            <p id="rankCardSub" data-en="Select a country to see its bilateral degree and non-degree trends below.">點擊任一國家可連動下方雙邊歷年學位／非學位圖表</p>
+          </div>
+          <label id="carryForwardWrap" style="display:none;align-items:center;gap:5px;font-size:0.75rem;color:var(--accent-nondegree);cursor:pointer;font-weight:600;" title="以 2024 年資料補齊 2025 年缺少的國家。總覽、地圖及排行會納入補入的資料。趨勢圖及匯出仍使用原始資料。" data-en-title="Fill gaps in the 2025 overview, map, and ranking with 2024 data. Trend charts and exports use reported figures.">
+            <input type="checkbox" id="carryForwardCheckbox" style="accent-color:var(--accent-nondegree);" />
+            <span data-en="Use 2024 data where 2025 figures are missing">缺少 2025 資料時沿用 2024</span>
+          </label>
+        </div>
+        <div class="ranking-toolbar">
+          <input type="text" id="rankFilterInput" class="search-mini" placeholder="篩選國家名稱或代碼..." data-en-placeholder="Filter by country name or code…" aria-label="篩選排行" data-en-aria-label="Filter rankings" />
+          <select id="regionFilterSelect" class="select-mini" aria-label="依洲別篩選" data-en-aria-label="Filter by region">
+            <option value="ALL" data-en="All regions">全部洲別</option>
+            <option value="亞洲" data-en="Asia">亞洲</option>
+            <option value="北美洲" data-en="North America">北美洲</option>
+            <option value="歐洲" data-en="Europe">歐洲</option>
+            <option value="大洋洲" data-en="Oceania">大洋洲</option>
+            <option value="中南美洲" data-en="Latin America">中南美洲</option>
+            <option value="非洲" data-en="Africa">非洲</option>
+          </select>
+        </div>
+        <div class="ranking-list" id="rankingList"></div>
+      </div>
+    </section>
+
+    <!-- Historical Trend Charts (2016 - 2025) -->
+    <section class="trends-grid">
+      <!-- Left: Multi-Destination Historical Trend -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <h2 id="trendLeftTitle">📈 歷年主要留學國家人數趨勢（2016–2025）</h2>
+            <p id="trendLeftSub">比較前 8 大主要流向國家之歷年消長軌跡</p>
+          </div>
+          <div class="card-tools" id="trendModeButtons">
+            <button type="button" class="btn btn-sm active" data-tmode="line" data-en="Line chart">折線圖</button>
+            <button type="button" class="btn btn-sm" data-tmode="area" data-en="Stacked area">堆疊面積圖</button>
+            <button type="button" class="btn btn-sm" data-tmode="region" data-en="By region">洲別堆疊</button>
+          </div>
+        </div>
+        <div class="chart-box" id="destTrendChart"></div>
+      </div>
+
+      <!-- Right: Degree vs Non-Degree Structure Trend -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <h2 id="trendRightTitle">🎓 歷年學位生 vs 非學位生結構變化</h2>
+            <p id="trendRightSub">呈現歷年正式學位生與非學位生（交換、語言、短期研習、OPT）人數與佔比</p>
+          </div>
+          <div class="card-tools">
+            <button type="button" class="btn btn-sm" id="btnClearPartner2" style="display:none;" data-en="Back to overview">返回整體總覽</button>
+          </div>
+        </div>
+        <div class="chart-box" id="degreeStructureChart"></div>
+      </div>
+    </section>
+
+    <!-- Methodology & Provenance -->
+    <section class="methodology-card">
+      <div>
+        <h3 data-en="📚 Public data sources">📚 整合公開資料來源</h3>
+        <p data-language-only="zh-Hant">
+          1. <strong>UNESCO UIS</strong>：全球 210+ 國高等教育（ISCED 5–8）跨國學位生雙邊流向（2016–2025）。<br/>
+          2. <strong>IIE Open Doors 2026</strong>：全球各國赴美國留學人數，完整區分大學部、研究所（學位生）與短期非學位、OPT（非學位生）。
+        </p>
+        <p data-language-only="en" hidden>
+          1. <strong>UNESCO UIS</strong> covers bilateral flows of tertiary degree students (ISCED 5–8) across more than 210 countries and territories, 2016–2025.<br />
+          2. <strong>IIE Open Doors 2026</strong> reports international students in the United States by undergraduate and graduate study, short-term non-degree study, and Optional Practical Training (OPT).
+        </p>
+      </div>
+      <div>
+        <h3 data-en="🇹🇼 Taiwan Ministry of Education and regional statistics">🇹🇼 台灣教育部與亞洲專項統計</h3>
+        <p data-language-only="zh-Hant">
+          3. <strong>台灣教育部統計處</strong>：105–114 學年度（2016–2025）全球 165 國來臺境外生統計，含外國學位生、僑生、陸生，以及交換生、短期研習、華語中心等非學位生。<br/>
+          4. <strong>台灣教育部國際司 & 日本 JASSO</strong>：105–114 年台灣赴世界 67 國留學統計，以及日本日本語教育機關非學位生統計。
+        </p>
+        <p data-language-only="en" hidden>
+          3. <strong>Taiwan Ministry of Education, Department of Statistics</strong> reports students from 165 countries and territories in Taiwan across the 2016–2025 academic years, including degree students, overseas Chinese and mainland Chinese students, exchange students, short-term students, and Mandarin center students.<br />
+          4. <strong>Taiwan Ministry of Education and Japan Student Services Organization (JASSO)</strong> provide statistics on students from Taiwan studying in 67 countries and students attending Japanese language institutions in Japan.
+        </p>
+      </div>
+      <div>
+        <h3 data-en="💡 Coverage and comparability">💡 統計範圍與資料差異說明</h3>
+        <p data-language-only="zh-Hant">
+          各國與各國際機構之<strong>統計範圍、身分別定義及調查基準日並不統一，跨來源數據可能有所出入</strong>（例如：部分國家未向 UNESCO 通報分國別來境明細［如中國大陸、新加坡等］，本系統另整合各國教育部、駐外使館與《來華留學統計》公開數據補充；各國採計正式學籍註冊、留學簽證或是否涵蓋免簽交換／語言生亦不盡相同）。
+        </p>
+        <p data-language-only="en" hidden>
+          <strong>Coverage, student definitions, and reporting dates vary by source.</strong> When country-of-origin data is missing from UNESCO, the explorer draws on public figures from education ministries, embassies, and published statistics on study in China. Some sources count formal enrollments or student visas, while others also include visa-exempt exchange or language students.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Local Self-Contained Libraries & Dataset (Works offline, via file://, or hosted on GitHub Pages) -->
+  <script src="vendor/echarts.min.js"></script>
+  <script src="vendor/world.js"></script>
+  <script src="js/data.js?v=20261208k"></script>
+  <script src="js/app.js?v=20261208m"></script>
+</body>
+</html>
