@@ -23,19 +23,28 @@ function cssvar(v){return getComputedStyle(document.documentElement).getProperty
 function source(r,y){return r.s==="dosm"?tr("DOSM 官方人口估計","DOSM population estimates")+(r.b==null?tr("｜此年出生率未提供"," · Birth rate unavailable"):""):r.s==="bps2010"?tr("2010 普查｜Ananta 等（2015）表 5.29；非現況","2010 census · Ananta et al. (2015), Table 5.29; historical only"):y>=2024?tr("UN WPP 2024｜中位情境推估","UN WPP 2024 · medium projection"):tr("UN WPP 2024｜人口估計","UN WPP 2024 · estimate")}
 const countryCode=c=>c.startsWith("MYS-")?"MYS":c.startsWith("IDN-")?"IDN":c;
 const context=c=>window.MARKET_CONTEXT[countryCode(c)]||{};
-function langLabel(c){
- const l=context(c).languages;if(!l?.length)return "—";
- const dn=new Intl.DisplayNames([lang==="en"?"en":"zh-Hant"],{type:"language"});
- return l.map(([k,status])=>{let v;try{v=dn.of(k.replaceAll("_","-"))}catch{v=k}return v+(status==="de_facto_official"?tr("（事實上官方）"," (de facto)"):"")}).join(tr("、",", "));
+function localLanguage(k){
+ const code=k.replaceAll("_","-");
+ const aliases={"zh":tr("中文","Chinese"),"zh-Hant":tr("中文（繁體）","Chinese (Traditional)"),"zh-Hans":tr("中文（簡體）","Chinese (Simplified)"),"ss":tr("史瓦帝語","Swati"),"gil":tr("吉里巴斯語","Gilbertese"),"dz":tr("宗喀語","Dzongkha"),"tet":tr("德頓語","Tetum"),"na":tr("諾魯語","Nauruan")};
+ if(aliases[code])return aliases[code];
+ try{const dn=new Intl.DisplayNames([lang==="en"?"en":"zh-Hant"],{type:"language"});return dn.of(code)||code}catch{return code}
 }
+function langNames(c){
+ const l=context(c).languages||[];
+ return l.map(([k,status])=>{
+  let v=countryCode(c)==="SGP"&&k.startsWith("zh")?tr("華語（普通話）","Mandarin"):localLanguage(k);
+  return v+(status==="de_facto_official"?tr("（事實上官方）"," (de facto)"):"")
+ });
+}
+function langLabel(c){return langNames(c).join(tr("、",", "))||"—"}
 const contextVal=(c,k)=>context(c)[k]?.[1]??null;
 function contextText(c,k){let q=context(c)[k];if(!q)return "—";return (k==="ter"?decimal(q[1])+"%":k==="gdp"?"US$ "+num(q[1]):"Int$ "+num(q[1]))+" · "+q[0]}
 function renderContext(slot,c){
  const el=$("context"+slot);el.replaceChildren();
  const title=document.createElement("h4");title.textContent=tr("招生市場條件（全國；最新可用）","Market conditions (national; latest available)");el.append(title);
- if(c.includes("-")){const n=document.createElement("p");n.className="context-note";n.textContent=tr("下列為該國整體，非華裔專屬數值。","National context, not Chinese subgroup metrics.");el.append(n)}
+ if(c==="MYS-CHN"||c==="IDN-CHN"){const n=document.createElement("p");n.className="context-note";n.textContent=tr("下列為該國整體，非華裔專屬數值。","National context, not Chinese subgroup metrics.");el.append(n)}
  const d=document.createElement("div");d.className="context-grid";
- for(const [label,value] of [[tr("高等教育毛就學率","Tertiary gross enrollment"),contextText(c,"ter")],[tr("人均 GDP｜名目美元","GDP per capita · nominal USD"),contextText(c,"gdp")],[tr("人均 GDP｜購買力平價","GDP per capita · PPP"),contextText(c,"ppp")],[tr("官方／通用行政語言","Official / de facto languages"),langLabel(c)]]){let box=document.createElement("div"),l=document.createElement("span"),v=document.createElement("strong");l.textContent=label;v.textContent=value;box.append(l,v);d.append(box)}el.append(d);
+ for(const [label,value] of [[tr("高等教育毛就學率","Tertiary gross enrollment"),contextText(c,"ter")],[tr("人均 GDP｜名目美元","GDP per capita · nominal USD"),contextText(c,"gdp")],[tr("人均 GDP｜購買力平價","GDP per capita · PPP"),contextText(c,"ppp")],[tr("官方／通用行政語言（全列）","Official / de facto languages (all)"),langNames(c).map((v,i)=>(i+1)+". "+v).join("\n")||"—"]]){let box=document.createElement("div"),l=document.createElement("span"),v=document.createElement("strong");l.textContent=label;v.textContent=value;box.append(l,v);if(label===tr("官方／通用行政語言（全列）","Official / de facto languages (all)")){v.className="language-list";const regs=context(c).regionalLanguages||[];if(regs.length){const details=document.createElement("details"),summary=document.createElement("summary"),list=document.createElement("div");summary.textContent=tr("地區官方語言","Regionally official languages")+" ("+regs.length+")";list.textContent=regs.map(localLanguage).join(tr("、",", "));details.append(summary,list);box.append(details);details.addEventListener("toggle",()=>requestAnimationFrame(()=>charts.forEach(q=>q.resize())));}}d.append(box)}el.append(d);
  const note=document.createElement("p");note.className="context-note";note.textContent=tr("毛就學率非高中升大學比例；GDP/PPP 非家庭可負擔學費。","Gross enrollment is not admission probability; GDP/PPP are not household budgets.");el.append(note);
 }
 
@@ -83,5 +92,5 @@ for(const k of ["year","metric","sort"])$(k).addEventListener("change",render);
 function preset(a,b,y=2025){$("marketA").value=a;$("marketB").value=b;yearOptions(y);render()}
 $("presetMy").onclick=()=>preset("MYS-DOSM","MYS-CHN");$("presetAsia").onclick=()=>preset("VNM","IDN");$("presetIndia").onclick=()=>preset("IND","PHL");$("presetID").onclick=()=>preset("IDN","IDN-CHN",2010);
 $("theme").onclick=()=>{const dark=document.documentElement.dataset.theme!=="dark";document.documentElement.dataset.theme=dark?"dark":"light";$("theme").textContent=dark?tr("淺色模式","Light mode"):tr("深色模式","Dark mode");render()};
-window.addEventListener("resize",()=>charts.forEach(c=>c.resize()));
+const ro=new ResizeObserver(()=>charts.forEach(c=>c.resize()));["pyramidA","pyramidB","trend"].forEach(id=>ro.observe($(id)));window.addEventListener("resize",()=>charts.forEach(c=>c.resize()));
 })();
