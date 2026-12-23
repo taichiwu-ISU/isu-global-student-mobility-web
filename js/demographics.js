@@ -48,11 +48,29 @@ function renderContext(slot,c){
  const note=document.createElement("p");note.className="context-note";note.textContent=tr("毛就學率非高中升大學比例；GDP/PPP 非家庭可負擔學費。","Gross enrollment is not admission probability; GDP/PPP are not household budgets.");el.append(note);
 }
 
+// Official results override only the matching population and calendar year.
+const localFertility = {"TWN":{"2025":0.695},"MYS-DOSM":{"2010":2.14,"2011":2.17,"2012":2.19,"2013":2.02,"2014":2.07,"2015":2.0,"2016":1.92,"2017":1.89,"2018":1.84,"2019":1.78,"2020":1.71,"2021":1.7,"2022":1.63,"2023":1.73,"2024":1.6,"2025":1.5},"MYS-CHN":{"2024":0.9,"2025":0.7}};
+function fertilityText(c,r,y){
+ const reported=localFertility[c]?.[y];
+ const value=reported??r?.f;
+ if(!Number.isFinite(value))return tr("—（無資料）","— (no data)");
+ const digits=c==="TWN"&&reported!=null?3:c.startsWith("MYS-")&&reported!=null?Math.max(1,String(value).split(".")[1]?.length??0):2;
+ const label=reported!=null?c==="TWN"?tr("官方實績","official result"):"DOSM":y>=2024?tr("聯合國推估","UN projection"):tr("聯合國估計","UN estimate");
+ return decimal(value,digits)+tr(" 個／每位女性"," children per woman")+" · "+label;
+}
 function renderKpis(slot,c,r,y){
  renderContext(slot,c);
  $("name"+slot).textContent=name(c)+" · "+y;$("source"+slot).textContent=source(r,y);
  const metrics=[[tr("人口總數","Total population"),num(total(r))],[tr("15–19 歲人口","Age 15–19"),num(youth(r))],[tr("0–14 歲占比","Age 0–14 share"),decimal(pct(r))+"%"],[tr("年齡中位數","Median age"),r.m==null?"—":decimal(r.m)+(r.s==="un"?"":"*")],[tr("粗出生率","Crude birth rate"),r.b==null?"—":decimal(r.b)+"‰"],[tr("年度出生人數","Annual births"),num(r.births)]];
- const el=$("kpis"+slot);el.replaceChildren();for(const [label,value] of metrics){const card=document.createElement("div"),l=document.createElement("span"),v=document.createElement("strong");l.textContent=label;v.textContent=value;card.append(l,v);el.append(card)}
+ const el=$("kpis"+slot);el.replaceChildren();for(const [label,value] of metrics){const card=document.createElement("div"),l=document.createElement("span"),v=document.createElement("strong");l.textContent=label;v.textContent=value;card.append(l,v);
+ if(label===tr("粗出生率","Crude birth rate")){
+  const note=document.createElement("span"),fertility=document.createElement("span");
+  note.textContent=tr("每千人一年出生幾人","Births per 1,000 people in a year");
+  fertility.className="demo-fertility";
+  fertility.textContent=tr("總生育率：","Total fertility rate: ")+fertilityText(c,r,y);
+  card.append(note,fertility);
+ }
+ el.append(card)}
 }
 function pyramid(i,r,limit){
  const color=cssvar("--text-secondary"),line=cssvar("--border-color"),den=total(r),male=tr("男性","Male"),female=tr("女性","Female");
@@ -72,7 +90,7 @@ function renderTable(y){
  const keys=ids.filter(c=>c!=="MYS"&&(tw(c)!=null||["MYS-CHN","IDN-CHN"].includes(c)));
  const data=keys.map(c=>{const r=record(c,y);return {c,r,tw:tw(c),y15:r?youth(r):null,pct:r?pct(r):null,median:r?.m??null,ter:contextVal(c,"ter"),gdp:contextVal(c,"gdp"),ppp:contextVal(c,"ppp")}});
  const sort=$("sort").value;data.sort((a,b)=>{let u=a[sort],v=b[sort];if(u==null)return v==null?0:1;if(v==null)return -1;return sort==="median"?u-v:v-u});
- const body=$("markets");body.replaceChildren();for(const v of data){const row=document.createElement("tr"),td=document.createElement("td"),btn=document.createElement("button");btn.type="button";btn.textContent=name(v.c);btn.addEventListener("click",()=>{$("marketA").value=v.c;if(v.c==="IDN-CHN")$("marketB").value="IDN";yearOptions(y);render();document.querySelector(".demo-controls").scrollIntoView({behavior:"smooth"});});td.append(btn);row.append(td);const r=v.r;for(const x of [num(v.y15),r?decimal(v.pct)+"%":"—",decimal(v.median),r?.b==null?"—":decimal(r.b)+"‰",r?decimal(ratio(r),2):"—",num(v.tw),contextText(v.c,"ter"),contextText(v.c,"gdp"),contextText(v.c,"ppp"),langLabel(v.c)+(v.c.includes("-")?tr("（全國）"," (national)"):"")]){const t=document.createElement("td");t.textContent=x;row.append(t)}body.append(row)}
+ const body=$("markets");body.replaceChildren();for(const v of data){const row=document.createElement("tr"),td=document.createElement("td"),btn=document.createElement("button");btn.type="button";btn.textContent=name(v.c);btn.addEventListener("click",()=>{$("marketA").value=v.c;if(v.c==="IDN-CHN")$("marketB").value="IDN";yearOptions(y);render();document.querySelector(".demo-controls").scrollIntoView({behavior:"smooth"});});td.append(btn);row.append(td);const r=v.r;for(const x of [num(v.y15),r?decimal(v.pct)+"%":"—",decimal(v.median),r?.b==null?"—":decimal(r.b)+"‰",r?decimal(ratio(r),2):"—",num(v.tw),contextText(v.c,"ter"),contextText(v.c,"gdp"),contextText(v.c,"ppp"),langLabel(v.c)+(v.c.includes("-")?tr("（全國）"," (national)"):"")]){const t=document.createElement("td");t.textContent=x;if(row.children.length===4&&r){const f=document.createElement("span");f.className="demo-fertility";f.textContent=fertilityText(v.c,r,y);t.append(f)}row.append(t)}body.append(row)}
 }
 function render(){
  let a=$("marketA").value,b=$("marketB").value,y=+$("year").value,r=record(a,y),s=record(b,y);

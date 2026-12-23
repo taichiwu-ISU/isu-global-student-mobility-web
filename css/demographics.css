@@ -17,3 +17,5 @@
 .context-grid details summary{cursor:pointer;font-weight:600}
 .context-grid details div{white-space:normal;margin-top:4px}
 .demo-scroll td:last-child{max-width:330px;white-space:normal}
+
+.demo-fertility{display:block;white-space:normal;margin-top:4px;font-size:12px;line-height:1.35;color:var(--text-secondary)}.demo-kpis .demo-fertility{margin-top:5px;font-weight:650}.demo-two .demo-kpis>div:has(.demo-fertility){min-height:112px}
