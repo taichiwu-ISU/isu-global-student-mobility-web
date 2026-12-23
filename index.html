@@ -327,5 +327,23 @@
   <script src="vendor/world.js"></script>
   <script src="js/data.js?v=20261208k"></script>
   <script src="js/app.js?v=20261208m"></script>
+<footer aria-label="Page view count" style="text-align:center;padding:16px 12px 22px;color:var(--text-secondary,#526171);font-size:0.875rem"><span id="visit-count" aria-live="polite">累計瀏覽次數：讀取中</span></footer>
+<script data-views-endpoint="https://isu-mobility-view-counter.familywu0419.chatgpt.site/api/views">
+(() => {
+ const script = document.currentScript, el = document.getElementById('visit-count');
+ if (!script?.dataset.viewsEndpoint || !el) return;
+ const render = (n) => {
+  const en = document.documentElement.lang === 'en';
+  el.textContent = n === null ? (en ? 'Page views unavailable' : '瀏覽次數暫無法顯示') : (en ? 'Total page views: ' : '累計瀏覽次數：') + n.toLocaleString(en ? 'en-US' : 'zh-TW');
+ };
+ let total = null, done = false;
+ new MutationObserver(() => { if (done) render(total); }).observe(document.documentElement, {attributeFilter:['lang']});
+ fetch(script.dataset.viewsEndpoint,{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
+   .then(r => {if(!r.ok) throw new Error('Unavailable'); return r.json();})
+   .then(r => {if(Number.isSafeInteger(r.total)&&r.total>=0) total=r.total;})
+   .catch(() => {})
+   .finally(() => { done=true; render(total); });
+})();
+</script>
 </body>
 </html>
